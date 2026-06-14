@@ -1,0 +1,640 @@
+---
+export const prerender = false;
+
+// Get error code from middleware (proxy mode) or from query param (standalone mode)
+const errorCode = Astro.locals.errorCode
+  || parseInt(Astro.url.searchParams.get("code") || "0", 10)
+  || 521;
+
+// Error definitions based on Cloudflare 1xxx and 5xx
+const errorMap: Record<number, { title: string; desc: string }> = {
+  500: { title: "Internal Server Error", desc: "The origin web server encountered an unexpected condition." },
+  502: { title: "Bad Gateway", desc: "Cloudflare is able to connect to the PC, but the web service is not running or returned a bad response." },
+  503: { title: "Service Unavailable", desc: "The server is temporarily unable to handle the request due to maintenance or overload." },
+  504: { title: "Gateway Timeout", desc: "Cloudflare did not receive a timely response from the origin server." },
+  520: { title: "Unknown Error", desc: "The web server returned an empty, unknown, or unexpected response to Cloudflare." },
+  521: { title: "Web Server is Down", desc: "The Cloudflare Tunnel connection is down or the PC might be turned off." },
+  522: { title: "Connection Timed Out", desc: "Cloudflare could not negotiate a TCP connection with the origin server." },
+  523: { title: "Origin is Unreachable", desc: "Cloudflare cannot reach the origin web server." },
+  524: { title: "A Timeout Occurred", desc: "Cloudflare made a TCP connection to the origin server, but did not receive a timely HTTP response." },
+  525: { title: "SSL Handshake Failed", desc: "Cloudflare could not negotiate a SSL/TLS connection with the origin server." },
+  526: { title: "Invalid SSL Certificate", desc: "Cloudflare could not validate the SSL certificate on the origin web server." },
+  527: { title: "Railgun Error", desc: "The request timed out or failed after the WAN connection had been established." },
+  530: { title: "Origin DNS Error", desc: "Cloudflare could not resolve the requested DNS record." },
+  1000: { title: "DNS Points to Prohibited IP", desc: "The DNS record points to a prohibited IP address." },
+  1001: { title: "DNS Resolution Error", desc: "Cloudflare cannot resolve the requested DNS record." },
+  1002: { title: "DNS Points to Prohibited IP", desc: "The DNS record points to a prohibited IP address." },
+  1003: { title: "Access Denied", desc: "Direct IP access is not allowed." },
+  1004: { title: "Host Not Configured", desc: "Host is not configured to serve web traffic." },
+  1033: { title: "Argo Tunnel Error", desc: "The Cloudflare Tunnel is disconnected or not running on the PC." }
+};
+
+const errorInfo = errorMap[errorCode] || {
+  title: "Server Error",
+  desc: `An unexpected error occurred. Error code: ${errorCode}`
+};
+
+// Check if it's a known error code to adjust colors
+const isWarning = [502, 503, 504, 520, 524, 525, 526].includes(errorCode);
+
+// Ensure the HTTP response reflects an error so crawlers know the site is down
+// Cloudflare 1xxx codes are not valid HTTP statuses, so fallback to 503 for them.
+Astro.response.status = (errorCode >= 400 && errorCode <= 599) ? errorCode : 503;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="generator" content={Astro.generator} />
+    <title>abusayed.dev | {errorInfo.title}</title>
+    <meta name="description" content="Status page for abusayed.dev" />
+    <meta property="og:title" content={`abusayed.dev | ${errorInfo.title}`} />
+    <meta property="og:description" content={errorInfo.desc} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://sayed.page/sayed_og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@abusayed0206" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- Premium tech grid background with noise -->
+    <div class="bg-grid"></div>
+    <div class="bg-noise"></div>
+    
+    <!-- Animated glow orbs -->
+    <div class="bg-mesh">
+      <div class={`bg-orb bg-orb-1 ${isWarning ? 'bg-orb-warn' : 'bg-orb-err'}`}></div>
+      <div class="bg-orb bg-orb-2"></div>
+      <div class="bg-orb bg-orb-3"></div>
+    </div>
+
+    <div class="container">
+      <!-- Error Card -->
+      <div class="glass-card error-card">
+        <div class="error-badge">
+          <span class={`status-dot ${isWarning ? 'warn' : 'err'}`}></span>
+          SYSTEM STATUS
+        </div>
+        <span class={`error-code ${isWarning ? 'text-warn' : 'text-err'}`}>{errorCode}</span>
+        <h1 class="error-title">{errorInfo.title}</h1>
+        <p class="error-detail">{errorInfo.desc}</p>
+      </div>
+
+      <!-- Information Message -->
+      <div class="glass-card info-card">
+        <div class="info-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </div>
+        <p class="info-text">
+          The main website is hosted on my personal PC, which is currently offline. You can find my CV, projects, and other profiles below.
+        </p>
+      </div>
+
+      <!-- Profile Section -->
+      <div class="glass-card profile-card">
+        <div class="avatar-wrapper">
+          <img
+            src="https://sayed.page/_astro/sayed.BMXBkZ7L_Z1UsPVt.avif"
+            alt="Abu Sayed"
+            width="88"
+            height="88"
+            class="avatar"
+            loading="eager"
+          />
+          <div class="avatar-ring"></div>
+        </div>
+        <div class="profile-text">
+          <h2 class="profile-name">Abu Sayed</h2>
+          <p class="profile-title">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            Civil Engineer | Chittagong, Bangladesh
+          </p>
+        </div>
+        
+        <div class="socials-grid">
+          <a href="https://lrs.bd/api/resume" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>CV</span>
+          </a>
+          <a href="mailto:hello@sayed.page" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            <span>Email</span>
+          </a>
+          <a href="https://signal.me/#eu/l8zEvpJBE89LhwXbnTIFvQFYqGzLTXmM9IlpwigVuEEFcJgseZRG_pRjejmPC-W6" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+            <span>Signal</span>
+          </a>
+          <a href="https://sayed.page" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            <span>sayed.page (CV online)</span>
+          </a>
+          <a href="https://sayed.app" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            <span>sayed.app (Projects)</span>
+          </a>
+          <a href="https://link.sayed.app/github" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            <span>GitHub</span>
+          </a>
+          <a href="https://link.sayed.app/linkedin" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+            <span>LinkedIn</span>
+          </a>
+          <a href="https://scholar.google.com/citations?hl=en&user=Wg6EztsAAAAJ" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 100 14 7 7 0 000-14z"/></svg>
+            <span>Scholar</span>
+          </a>
+          <a href="https://orcid.org/0009-0007-8994-5252" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM7.369 4.378c.525 0 .947.431.947.947s-.422.947-.947.947a.95.95 0 01-.947-.947c0-.525.422-.947.947-.947zm-.722 3.038h1.444v10.041H6.647V7.416zm3.562 0h3.9c3.712 0 5.344 2.653 5.344 5.025 0 2.578-2.016 5.025-5.325 5.025h-3.919V7.416zm1.444 1.303v7.444h2.297c3.272 0 4.022-2.484 4.022-3.722 0-2.016-1.284-3.722-4.097-3.722h-2.222z"/></svg>
+            <span>ORCiD</span>
+          </a>
+          <a href="https://www.researchgate.net/profile/Md-Abu-Sayed-11/research" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <span>ResearchGate</span>
+          </a>
+          <a href="https://www.kaggle.com/abusayed0206" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M11 20H7V4h4zm7-1-6-7.5L18 4h-4.5L9 11l4.5 8z"/></svg>
+            <span>Kaggle</span>
+          </a>
+          <a href="https://link.sayed.app/bsky" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 10.8c-1.087-2.114-5.713-6.347-7.333-5.333-1.62 1.014-1.12 6.587-1.12 6.587 3.32-.427 6.44-1.347 6.44-1.347-1.68 5.76-6.4 8.76-6.4 8.76 6.067 2.227 8.413-4.133 8.413-4.133s2.347 6.36 8.413 4.133c0 0-4.72-3-6.4-8.76 0 0 3.12.92 6.44 1.347 0 0 .5-5.573-1.12-6.587-1.62-1.014-6.246 3.22-7.333 5.333z"/></svg>
+            <span>Bluesky</span>
+          </a>
+          <a href="https://link.sayed.app/mastodon" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M21.19 8.35c0-4.47-2.61-6.19-6.31-6.84-2.13-.37-5.52-.37-7.76 0-3.7.65-6.31 2.37-6.31 6.84 0 1.54-.08 3.52-.08 5.64 0 3.8.31 7.21 4.7 8.1 2.5.51 5 .3 6.69.1l.16-.92c-1.8-.27-3.92-.37-5.63-.1-.58.1-1.17.1-1.74.01-.2-.03-.39-.08-.57-.14 1.83-1.12 4.47-1.36 6.9-1.22 3.13.19 6.22 1.05 6.22-3.8 0-2.45-.1-4.71-.1-5.78zM16.5 13.5v-3.7c0-1.42-.6-2.14-1.81-2.14-1.33 0-2 .82-2 2.45v2.8h-1.38v-2.8c0-1.63-.67-2.45-2-2.45-1.21 0-1.81.72-1.81 2.14v3.7H6.1v-3.91c0-2.22 1.05-3.34 3.16-3.34 1.38 0 2.4.63 3.03 1.9h.03c.63-1.27 1.65-1.9 3.03-1.9 2.11 0 3.16 1.12 3.16 3.34v3.91h-1.41z"/></svg>
+            <span>Mastodon</span>
+          </a>
+          <a href="https://www.threads.com/@lutforrashidsayed" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14.6 11.2c-.1-.5-.4-1.1-.9-1.5-.5-.4-1.1-.6-1.7-.6-1 0-1.9.5-2.4 1.3-.3.4-.4.8-.5 1.3 0 .1 0 .2.1.2.2 0 .4-.1.6-.2 1.1-.5 2.2-.6 3.3-.3.6.1 1.2.3 1.5.8zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm3.6 14.5c-.8.5-1.7.8-2.6.9-.9.1-1.9.1-2.8 0-1-.1-1.9-.4-2.8-.8-.8-.4-1.6-.9-2.2-1.6-.6-.6-1.1-1.4-1.4-2.3-.3-.9-.4-1.9-.4-2.9 0-.9.1-1.9.4-2.8.3-.9.8-1.7 1.4-2.4.6-.6 1.4-1.1 2.2-1.5.9-.4 1.8-.7 2.8-.8.9-.1 1.9-.1 2.9 0 1 .1 1.9.4 2.7.9.8.4 1.5 1 2.1 1.6l-1.3 1.5c-.4-.4-.9-.8-1.4-1.1-.5-.3-1-.5-1.6-.6-.6-.1-1.2-.1-1.8 0-.6.1-1.2.3-1.7.5-.5.3-1 .6-1.4 1-.4.4-.7.9-1 1.4-.3.5-.4 1.1-.5 1.8 0 .6.1 1.2.3 1.8.2.5.5 1 1 1.4.4.4.9.7 1.4.9.5.2 1.1.3 1.7.4.6 0 1.2 0 1.8-.1.6-.1 1.1-.3 1.6-.5.5-.2 1-.5 1.4-.8l1 1.4z"/></svg>
+            <span>Threads</span>
+          </a>
+          <a href="https://link.sayed.app/trakt" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
+            <span>Trakt.tv</span>
+          </a>
+          <a href="https://link.sayed.app/letterboxd" target="_blank" rel="noopener noreferrer" class="social-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
+            <span>Letterboxd</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <footer class="footer">
+        <p>&copy; Abu Sayed {new Date().getFullYear()}</p>
+        <p class="footer-sub">
+          Powered by Astro & Cloudflare Workers
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>
+
+<style>
+  /* ========== Reset & Base ========== */
+  :root {
+    --bg-base: #030305;
+    --card-bg: rgba(18, 18, 24, 0.65);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #6366f1;
+    --warn-color: #f59e0b;
+    --err-color: #ef4444;
+  }
+
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-base);
+    color: var(--text-main);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* ========== Premium Background ========== */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-position: center center;
+    z-index: 0;
+    pointer-events: none;
+    mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
+    -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
+  }
+
+  .bg-noise {
+    position: fixed;
+    inset: 0;
+    background: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
+    opacity: 0.03;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .bg-mesh {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.25;
+    animation: float 20s ease-in-out infinite alternate;
+  }
+
+  .bg-orb-err {
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, var(--err-color) 0%, transparent 70%);
+    top: -200px;
+    left: -200px;
+  }
+  
+  .bg-orb-warn {
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, var(--warn-color) 0%, transparent 70%);
+    top: -200px;
+    left: -200px;
+  }
+
+  .bg-orb-2 {
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+    bottom: -150px;
+    right: -150px;
+    animation-delay: -7s;
+  }
+
+  .bg-orb-3 {
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);
+    top: 40%;
+    left: 40%;
+    transform: translate(-50%, -50%);
+    animation-delay: -14s;
+  }
+
+  @keyframes float {
+    0% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(50px, -50px) scale(1.1); }
+    66% { transform: translate(-30px, 30px) scale(0.9); }
+    100% { transform: translate(20px, 40px) scale(1.05); }
+  }
+
+  /* ========== Container & Cards ========== */
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 540px;
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    text-align: center;
+    align-items: center;
+  }
+
+  .glass-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    width: 100%;
+    box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+  }
+
+  .glass-card:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  /* ========== Error Card ========== */
+  .error-card {
+    padding: 40px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: slideUpFade 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .error-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  }
+
+  .error-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  
+  .status-dot.warn {
+    background: var(--warn-color);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    animation: pulseWarn 2s infinite;
+  }
+  
+  .status-dot.err {
+    background: var(--err-color);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+    animation: pulseErr 2s infinite;
+  }
+  
+  @keyframes pulseWarn {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; box-shadow: 0 0 15px rgba(245, 158, 11, 0.8); }
+  }
+  
+  @keyframes pulseErr {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; box-shadow: 0 0 15px rgba(239, 68, 68, 0.8); }
+  }
+
+  .error-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 80px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    margin-bottom: 12px;
+    text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+
+  .text-warn {
+    background: linear-gradient(135deg, #fcd34d, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-err {
+    background: linear-gradient(135deg, #fca5a5, #ef4444);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .error-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.3;
+    margin-bottom: 10px;
+    letter-spacing: -0.02em;
+  }
+
+  .error-detail {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    max-width: 90%;
+    font-weight: 400;
+  }
+
+  /* ========== Info Card ========== */
+  .info-card {
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    background: linear-gradient(to right, rgba(99, 102, 241, 0.05), rgba(99, 102, 241, 0.01));
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    animation: slideUpFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  }
+
+  .info-icon {
+    flex-shrink: 0;
+    color: var(--accent);
+    background: rgba(99, 102, 241, 0.1);
+    padding: 10px;
+    border-radius: 12px;
+  }
+
+  .info-text {
+    font-size: 14px;
+    color: #cbd5e1;
+    line-height: 1.6;
+  }
+
+  /* ========== Profile Card ========== */
+  .profile-card {
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: slideUpFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  }
+
+  .avatar-wrapper {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    position: relative;
+    z-index: 2;
+  }
+
+  .avatar-ring {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+    z-index: 1;
+    animation: spin 6s linear infinite;
+    opacity: 0.8;
+  }
+  
+  .avatar-ring::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    background: var(--card-bg);
+    border-radius: 50%;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .profile-text {
+    margin-bottom: 24px;
+  }
+
+  .profile-name {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .profile-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ========== Socials Grid ========== */
+  .socials-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .social-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .social-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  }
+  
+  .social-btn svg {
+    color: var(--text-muted);
+    transition: color 0.25s ease;
+  }
+  
+  .social-btn:hover svg {
+    color: #fff;
+  }
+
+  /* ========== Footer ========== */
+  .footer {
+    padding-top: 12px;
+    animation: slideUpFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+  }
+
+  .footer p {
+    font-size: 13px;
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .footer-sub {
+    margin-top: 6px;
+    font-size: 11px !important;
+    opacity: 0.7;
+  }
+
+  /* ========== Animations ========== */
+  @keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ========== Responsive ========== */
+  @media (max-width: 480px) {
+    .container {
+      padding: 24px 16px;
+    }
+    
+    .error-code {
+      font-size: 64px;
+    }
+    
+    .error-title {
+      font-size: 20px;
+    }
+
+    .info-card {
+      flex-direction: column;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .social-btn {
+      flex: 1 1 calc(50% - 12px);
+      justify-content: center;
+    }
+  }
+</style>
