@@ -58,8 +58,8 @@ const errorMap: Record<number, { title: string; desc: string }> = {
     desc: "The request timed out or failed after the WAN connection had been established.",
   },
   530: {
-    title: "Origin DNS Error",
-    desc: "Cloudflare could not resolve the requested DNS record.",
+    title: "Origin DNS or Tunnel Error",
+    desc: "Cloudflare could not resolve the requested DNS record or the Argo Tunnel is disconnected.",
   },
   1000: {
     title: "DNS Points to Prohibited IP",
